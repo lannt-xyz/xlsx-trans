@@ -1,0 +1,8 @@
+# Từ điển GIỮ NGUYÊN tiếng Nhật (cùng định dạng với app): mỗi dòng một từ, chia nhóm bằng [tên nhóm], # là ghi chú.
+# Từ nằm trong câu dài hơn vẫn được giữ nguyên; ô chỉ gồm từ trong danh sách thì không cần dịch.
+#
+# [screen]
+# ログイン画面
+#
+# [person]
+# 山田太郎
