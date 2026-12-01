@@ -7,7 +7,7 @@
     python save.py WORK_DIR --status
 
 --next: sau khi lưu, in luôn lô tiếp theo (ít lệnh hơn: mỗi lô chỉ cần một lần gọi). Sau XLSX_TRANSLATE_TURN_BATCHES
-(mặc định 8) lô trong một lượt, lệnh in TURN LIMIT và bảo agent dừng để người dùng nhắn «tiếp tục» (extract.py đặt lại ngân sách). FILE_BAN_DICH chứa các dòng `[n] bản dịch` (được phép bọc trong khối ```). `<br>` được đổi lại thành xuống dòng.
+(mặc định 2) lô trong một lượt, lệnh in TURN LIMIT và bảo agent dừng để người dùng nhắn «tiếp tục» (extract.py đặt lại ngân sách). FILE_BAN_DICH chứa các dòng `[n] bản dịch` (được phép bọc trong khối ```). `<br>` được đổi lại thành xuống dòng.
 Mục nào không có trong đề bài hoặc dịch rỗng sẽ bị từ chối và nêu rõ. --status chỉ in tiến độ.
 """
 import os as _os
@@ -17,13 +17,13 @@ _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))  # chạy đư
 
 import sys
 
-from common import TURN_BATCHES, Work, parse_items
+from common import BATCH_ITEMS, TURN_BATCHES, Work, parse_items
 
 
 def main(argv):
     argv = list(argv)
-    max_items = 60
-    if "--max-items" in argv:  # chỉ để test; mặc định 60
+    max_items = BATCH_ITEMS
+    if "--max-items" in argv:  # chỉ để test; mặc định BATCH_ITEMS
         i = argv.index("--max-items")
         max_items = int(argv[i + 1])
         del argv[i:i + 2]

@@ -14,7 +14,7 @@ the final report, and keep going. The user may leave and come back; they only wa
   scripts or the web for one (no grep for "translate", "OpenAI", "api"). The scripts only extract the strings, store your
   translations, write them into the file and check the result. **You write every translation yourself, in the
   conversation**, batch after batch.
-- A workbook with 1,000 or more strings is normal: it is 15 to 30 batches of up to 60 short lines, each one small tool call.
+- A workbook with 1,000 or more strings is normal: it is only a few big batches of up to 300 short lines each.
   Do not apologise or refuse because of the number of strings.
 - Work happens in **rounds**. The tools limit each round to a few batches to stay within platform limits: when `save.py --next`
   prints `TURN LIMIT`, the translations are already saved. Stop, and reply with the one short sentence it asks for (done X/Y,

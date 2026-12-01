@@ -14,8 +14,11 @@ import xlsx_xml  # noqa: E402
 
 JP_PATTERN = "[぀-ヿ㐀-䶿一-鿿ｦ-ﾟ]"
 SRC_RE = re.compile(JP_PATTERN)
+# Cỡ một lô: tối đa bấy nhiêu mục HOẶC bấy nhiêu ký tự gốc (cái nào chạm trước). Lô lớn = ít lệnh hơn nhưng mỗi câu trả lời dài hơn.
+BATCH_ITEMS = int(os.environ.get("XLSX_TRANSLATE_BATCH_ITEMS", "300"))
+BATCH_CHARS = int(os.environ.get("XLSX_TRANSLATE_BATCH_CHARS", "30000"))
 # Số lô tối đa agent được dịch trong MỘT lượt trả lời; chạm mức này save.py --next bảo agent dừng và nhờ người dùng nhắn "tiếp tục".
-TURN_BATCHES = int(os.environ.get("XLSX_TRANSLATE_TURN_BATCHES", "8"))
+TURN_BATCHES = int(os.environ.get("XLSX_TRANSLATE_TURN_BATCHES", "2"))
 MAX_VERIFY_RUNS = 3  # lần verify cuối cùng chỉ báo cáo, không trả đoạn nào về hàng đợi dịch lại
 
 

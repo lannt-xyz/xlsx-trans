@@ -128,10 +128,21 @@ class TestCopilotSkill(unittest.TestCase):
         self.assertGreaterEqual(rounds, 2)
         self.assertEqual(len(json.loads((self.work / "translations.json").read_text(encoding="utf-8"))), fx.UNIQUE_COUNT)
 
-    def test_first_batch_holds_up_to_60_items(self):
+    def test_default_batch_is_large_and_env_can_shrink_it(self):
         run("extract.py", self.src, self.work)
         p = run("next_batch.py", self.work)
         self.assertEqual(len([ln for ln in p.stdout.splitlines() if ln.startswith("[")]), fx.UNIQUE_COUNT)
+        small = run("next_batch.py", self.work, env={"XLSX_TRANSLATE_BATCH_ITEMS": "4"})
+        self.assertEqual(len([ln for ln in small.stdout.splitlines() if ln.startswith("[")]), 4)
+        from importlib import util
+        spec = util.spec_from_file_location("c", S / "common.py")
+        sys.path.insert(0, str(S))
+        try:
+            mod = util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        finally:
+            sys.path.remove(str(S))
+        self.assertEqual((mod.BATCH_ITEMS, mod.BATCH_CHARS, mod.TURN_BATCHES), (300, 30000, 2))
 
     def test_save_rejects_unknown_and_empty_items(self):
         run("extract.py", self.src, self.work)

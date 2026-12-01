@@ -1,6 +1,6 @@
 """Bước 2 (lặp): in lô tiếp theo cần dịch.
 
-    python next_batch.py WORK_DIR [--max-items 60] [--max-chars 6000]
+    python next_batch.py WORK_DIR [--max-items 300] [--max-chars 30000]
 
 In ra màn hình (và ghi WORK_DIR/next_batch.txt) các mục `[n] chữ gốc` chưa có bản dịch, kèm bảng thuật ngữ và
 danh sách từ phải giữ nguyên tiếng Nhật áp dụng cho lô này. Đoạn bị verify.py trả về có thêm ghi chú lỗi.
@@ -14,10 +14,10 @@ _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))  # chạy đư
 import argparse
 import os
 
-from common import Work, load_glossary, to_br
+from common import BATCH_CHARS, BATCH_ITEMS, Work, load_glossary, to_br
 
 
-def build(w, max_items=60, max_chars=6000):
+def build(w, max_items=BATCH_ITEMS, max_chars=BATCH_CHARS):
     """Văn bản lô tiếp theo (và ghi next_batch.txt); 'ALL DONE ...' khi hết."""
     pending = w.pending()
     total = len(w.items)
@@ -52,8 +52,8 @@ def build(w, max_items=60, max_chars=6000):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
-    ap.add_argument("--max-items", type=int, default=60)
-    ap.add_argument("--max-chars", type=int, default=6000)
+    ap.add_argument("--max-items", type=int, default=BATCH_ITEMS)
+    ap.add_argument("--max-chars", type=int, default=BATCH_CHARS)
     a = ap.parse_args()
     print(build(Work(a.work), a.max_items, a.max_chars))
 
