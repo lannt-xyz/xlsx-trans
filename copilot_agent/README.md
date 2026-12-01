@@ -19,12 +19,19 @@ Cùng cơ chế sửa XML của app (giữ shape, biểu đồ, định dạng, 
 model dịch lại, tối đa 3 vòng) → báo cáo. Có thể nhắn "tiếp tục" để chạy tiếp khi phiên bị ngắt: `extract.py` giữ bản dịch đã lưu
 nếu cùng một file.
 
+## Chạy theo từng đợt
+
+Mỗi lô tối đa 300 mục hoặc 30.000 ký tự gốc (`XLSX_TRANSLATE_BATCH_ITEMS` / `XLSX_TRANSLATE_BATCH_CHARS`). Mỗi lượt trả lời, agent dịch tối đa 2 lô (khoảng 600 chuỗi); `save.py --next` rồi in `TURN LIMIT` và bảo agent dừng, nhờ bạn nhắn
+**"tiếp tục"**. Bản dịch đã lưu trong thư mục làm việc (`/tmp/xlsx_work`) nên không mất; `extract.py` chạy lại với cùng file sẽ đặt lại
+ngân sách lô và dịch tiếp. Đổi số lô mỗi lượt bằng biến môi trường `XLSX_TRANSLATE_TURN_BATCHES` hoặc hằng `TURN_BATCHES` trong
+`scripts/common.py`. Nếu sandbox xóa thư mục làm việc giữa hai lượt thì phải dịch lại từ đầu.
+
 ## Thử nhanh trên máy
 
 ```
 python scripts/extract.py in.xlsx work
 python scripts/next_batch.py work
-python scripts/save.py work tr.txt         # tr.txt: các dòng "[n] bản dịch"
+python scripts/save.py work tr.txt --next  # tr.txt: các dòng "[n] bản dịch"; --next in luôn lô tiếp theo
 python scripts/apply.py in.xlsx work out.xlsx
 python scripts/verify.py in.xlsx work out.xlsx
 ```

@@ -15,9 +15,11 @@ SKILL = ROOT / "copilot_agent" / "skill" / "xlsx-jp-en-translate"
 S = SKILL / "scripts"
 
 
-def run(script, *args, check=True):
+def run(script, *args, check=True, stdin=None, env=None):
+    import os
     p = subprocess.run([sys.executable, "-I", str(S / script), *map(str, args)], capture_output=True, text=True,
-                       encoding="utf-8", cwd=tempfile.gettempdir())
+                       encoding="utf-8", cwd=tempfile.gettempdir(), input=stdin if stdin is not None else "",
+                       env={**os.environ, **(env or {})})
     if check and p.returncode:
         raise AssertionError(f"{script} exit {p.returncode}\n{p.stdout}\n{p.stderr}")
     return p
@@ -88,6 +90,59 @@ class TestCopilotSkill(unittest.TestCase):
                 z.writestr(n, d.replace("りんご".encode(), "みかん".encode()) if n == fx.P_SHARED else d)
         p = run("extract.py", other, self.work)
         self.assertIn("đã có bản dịch: 0", p.stdout)
+
+    def test_single_call_loop_with_stdin_and_next(self):
+        run("extract.py", self.src, self.work)
+        batch = run("next_batch.py", self.work).stdout
+        for _ in range(50):
+            lines = [ln for ln in batch.splitlines() if ln.startswith("[")]
+            if not lines:
+                break
+            reply = "\n".join(f"{ln.split(']')[0]}] Item {ln.split(']')[0][1:]}" for ln in lines)
+            batch = run("save.py", self.work, "--next", stdin=reply).stdout
+        self.assertIn("ALL DONE", batch)
+        self.assertEqual(len(json.loads((self.work / "translations.json").read_text(encoding="utf-8"))), fx.UNIQUE_COUNT)
+
+    def test_turn_limit_stops_the_round_and_extract_resumes_it(self):
+        env = {"XLSX_TRANSLATE_TURN_BATCHES": "2"}
+        run("extract.py", self.src, self.work, env=env)
+        batch = run("next_batch.py", self.work, "--max-items", 3).stdout
+        rounds = 0
+        for _ in range(30):
+            lines = [ln for ln in batch.splitlines() if ln.startswith("[")]
+            if lines:
+                reply = "\n".join(f"{ln.split(']')[0]}] Item {ln.split(']')[0][1:]}" for ln in lines)
+                batch = run("save.py", self.work, "--next", "--max-items", 3, stdin=reply, env=env).stdout
+            if "ALL DONE" in batch:
+                break
+            if "TURN LIMIT" in batch:
+                rounds += 1
+                self.assertIn("tiếp tục", batch)
+                self.assertNotIn("[", batch.split("TURN LIMIT")[1].split("DỪNG")[0])  # không lộ lô mới
+                saved = json.loads((self.work / "translations.json").read_text(encoding="utf-8"))
+                self.assertEqual(len(saved), 6 * rounds if rounds < 3 else len(saved))
+                run("extract.py", self.src, self.work, env=env)  # người dùng nhắn "tiếp tục"
+                batch = run("next_batch.py", self.work, "--max-items", 3).stdout
+        else:
+            self.fail("không kết thúc")
+        self.assertGreaterEqual(rounds, 2)
+        self.assertEqual(len(json.loads((self.work / "translations.json").read_text(encoding="utf-8"))), fx.UNIQUE_COUNT)
+
+    def test_default_batch_is_large_and_env_can_shrink_it(self):
+        run("extract.py", self.src, self.work)
+        p = run("next_batch.py", self.work)
+        self.assertEqual(len([ln for ln in p.stdout.splitlines() if ln.startswith("[")]), fx.UNIQUE_COUNT)
+        small = run("next_batch.py", self.work, env={"XLSX_TRANSLATE_BATCH_ITEMS": "4"})
+        self.assertEqual(len([ln for ln in small.stdout.splitlines() if ln.startswith("[")]), 4)
+        from importlib import util
+        spec = util.spec_from_file_location("c", S / "common.py")
+        sys.path.insert(0, str(S))
+        try:
+            mod = util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        finally:
+            sys.path.remove(str(S))
+        self.assertEqual((mod.BATCH_ITEMS, mod.BATCH_CHARS, mod.TURN_BATCHES), (300, 30000, 2))
 
     def test_save_rejects_unknown_and_empty_items(self):
         run("extract.py", self.src, self.work)
