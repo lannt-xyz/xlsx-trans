@@ -15,9 +15,9 @@ SKILL = ROOT / "copilot_agent" / "skill" / "xlsx-jp-en-translate"
 S = SKILL / "scripts"
 
 
-def run(script, *args, check=True):
+def run(script, *args, check=True, stdin=None):
     p = subprocess.run([sys.executable, "-I", str(S / script), *map(str, args)], capture_output=True, text=True,
-                       encoding="utf-8", cwd=tempfile.gettempdir())
+                       encoding="utf-8", cwd=tempfile.gettempdir(), input=stdin if stdin is not None else "")
     if check and p.returncode:
         raise AssertionError(f"{script} exit {p.returncode}\n{p.stdout}\n{p.stderr}")
     return p
@@ -88,6 +88,23 @@ class TestCopilotSkill(unittest.TestCase):
                 z.writestr(n, d.replace("りんご".encode(), "みかん".encode()) if n == fx.P_SHARED else d)
         p = run("extract.py", other, self.work)
         self.assertIn("đã có bản dịch: 0", p.stdout)
+
+    def test_single_call_loop_with_stdin_and_next(self):
+        run("extract.py", self.src, self.work)
+        batch = run("next_batch.py", self.work).stdout
+        for _ in range(50):
+            lines = [ln for ln in batch.splitlines() if ln.startswith("[")]
+            if not lines:
+                break
+            reply = "\n".join(f"{ln.split(']')[0]}] Item {ln.split(']')[0][1:]}" for ln in lines)
+            batch = run("save.py", self.work, "--next", stdin=reply).stdout
+        self.assertIn("ALL DONE", batch)
+        self.assertEqual(len(json.loads((self.work / "translations.json").read_text(encoding="utf-8"))), fx.UNIQUE_COUNT)
+
+    def test_first_batch_holds_up_to_60_items(self):
+        run("extract.py", self.src, self.work)
+        p = run("next_batch.py", self.work)
+        self.assertEqual(len([ln for ln in p.stdout.splitlines() if ln.startswith("[")]), fx.UNIQUE_COUNT)
 
     def test_save_rejects_unknown_and_empty_items(self):
         run("extract.py", self.src, self.work)

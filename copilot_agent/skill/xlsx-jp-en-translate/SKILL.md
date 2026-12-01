@@ -8,6 +8,17 @@ description: Translate the Japanese text in an attached Excel file (.xlsx/.xlsm)
 You do this job end to end **without asking the user anything**. Pick the defaults below, mention the choices in
 the final report, and keep going. The user may leave and come back; they only want the finished file and a short report.
 
+## IMPORTANT: you are the translator
+
+- There is **no translation API, no external translation tool and no "dedicated translation toolset"**. Do not search the
+  scripts or the web for one (no grep for "translate", "OpenAI", "api"). The scripts only extract the strings, store your
+  translations, write them into the file and check the result. **You write every translation yourself, in the
+  conversation**, batch after batch.
+- A workbook with 1,000 or more strings is normal: it is simply 15 to 30 batches of up to 60 short lines. Each batch is
+  one small tool call. Never stop, apologise or say it cannot be done because of the number of strings; just keep going
+  batch after batch until `next_batch.py`/`save.py --next` prints `ALL DONE`.
+- Do not reply to the user with text until the whole job (including verify) is finished, except the final report.
+
 Never open and re-save the workbook with openpyxl, pandas or any library: that destroys shapes, text boxes and
 charts. Only the scripts in `scripts/` may write the output file (they edit the XML inside the xlsx directly).
 
@@ -21,19 +32,24 @@ charts. Only the scripts in `scripts/` may write the output file (they edit the 
 ## Workflow
 
 ```
-python S/extract.py   INPUT.xlsx W            # lists the Japanese strings (and resumes if W already has progress)
-repeat:
-    python S/next_batch.py W                  # prints the next batch: lines "[n] source text"
-    ... translate the batch (rules below), write the answer to W/out.txt with the file tool ...
-    python S/save.py W W/out.txt              # prints progress; fix and re-save if it rejects anything
-until next_batch.py prints "ALL DONE"
+python S/extract.py    INPUT.xlsx W           # lists the Japanese strings (and resumes if W already has progress)
+python S/next_batch.py W                      # prints the first batch: lines "[n] source text"
+repeat, ONE command per batch (translate the batch you just read, then run):
+    python S/save.py W --next <<'EOF'
+    [41] translation of item 41
+    [42] translation of item 42
+    EOF
+    # it saves your lines, prints the progress and prints the NEXT batch to translate
+until the output says "ALL DONE"
 python S/apply.py     INPUT.xlsx W OUTPUT.xlsx
 python S/verify.py    INPUT.xlsx W OUTPUT.xlsx
 ```
 
+If `save.py` rejects items (unknown number or empty translation), include them again in the next `save.py` command.
+
 - Do all batches in a row. Do not stop between batches to report progress or ask for confirmation.
 - If `verify.py` prints `RESULT: RETRY`, it already put the failing items back in the queue with the reason: run
-  `next_batch.py` again (the lines starting with `# Lần trước mục [n] bị lỗi` explain what was wrong), re-translate those
+  `python S/next_batch.py W` again (the lines starting with `# Lần trước mục [n] bị lỗi` explain what was wrong), re-translate those
   items, `save.py`, `apply.py`, `verify.py`. Repeat until `RESULT: CLEAN`. The third `verify.py` run stops retrying and
   prints `RESULT: UNRESOLVED` if something is still wrong: then finish anyway and list the unresolved items in the report.
 - If the session is cut off (long file), the next message from the user can simply be "continue": run `extract.py` again

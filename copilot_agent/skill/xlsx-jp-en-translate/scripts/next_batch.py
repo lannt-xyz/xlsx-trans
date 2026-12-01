@@ -1,6 +1,6 @@
 """Bước 2 (lặp): in lô tiếp theo cần dịch.
 
-    python next_batch.py WORK_DIR [--max-items 40] [--max-chars 5000]
+    python next_batch.py WORK_DIR [--max-items 60] [--max-chars 6000]
 
 In ra màn hình (và ghi WORK_DIR/next_batch.txt) các mục `[n] chữ gốc` chưa có bản dịch, kèm bảng thuật ngữ và
 danh sách từ phải giữ nguyên tiếng Nhật áp dụng cho lô này. Đoạn bị verify.py trả về có thêm ghi chú lỗi.
@@ -17,22 +17,16 @@ import os
 from common import Work, load_glossary, to_br
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("work")
-    ap.add_argument("--max-items", type=int, default=40)
-    ap.add_argument("--max-chars", type=int, default=5000)
-    a = ap.parse_args()
-    w = Work(a.work)
+def build(w, max_items=60, max_chars=6000):
+    """Văn bản lô tiếp theo (và ghi next_batch.txt); 'ALL DONE ...' khi hết."""
     pending = w.pending()
     total = len(w.items)
     if not pending:
-        print("ALL DONE: %d/%d mục đã có bản dịch. Chạy apply.py rồi verify.py." % (total, total))
-        return
+        return "ALL DONE: %d/%d mục đã có bản dịch. Chạy apply.py rồi verify.py." % (total, total)
     chosen, chars = [], 0
     for i in pending:
         n = len(w.items[i]["text"])
-        if chosen and (len(chosen) >= a.max_items or chars + n > a.max_chars):
+        if chosen and (len(chosen) >= max_items or chars + n > max_chars):
             break
         chosen.append(i)
         chars += n
@@ -50,9 +44,18 @@ def main():
             out.append("# Lần trước mục [%s] bị lỗi: %s" % (i, issue))
     out += ["[%s] %s" % (i, to_br(w.items[i]["text"])) for i in chosen]
     text = "\n".join(out)
-    with open(os.path.join(a.work, "next_batch.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(w.dir, "next_batch.txt"), "w", encoding="utf-8") as f:
         f.write(text + "\n")
-    print(text)
+    return text
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("work")
+    ap.add_argument("--max-items", type=int, default=60)
+    ap.add_argument("--max-chars", type=int, default=6000)
+    a = ap.parse_args()
+    print(build(Work(a.work), a.max_items, a.max_chars))
 
 
 if __name__ == "__main__":

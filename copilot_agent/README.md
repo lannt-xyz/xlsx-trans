@@ -24,7 +24,7 @@ nếu cùng một file.
 ```
 python scripts/extract.py in.xlsx work
 python scripts/next_batch.py work
-python scripts/save.py work tr.txt         # tr.txt: các dòng "[n] bản dịch"
+python scripts/save.py work tr.txt --next  # tr.txt: các dòng "[n] bản dịch"; --next in luôn lô tiếp theo
 python scripts/apply.py in.xlsx work out.xlsx
 python scripts/verify.py in.xlsx work out.xlsx
 ```
