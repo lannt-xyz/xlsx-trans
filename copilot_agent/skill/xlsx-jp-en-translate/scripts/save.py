@@ -1,12 +1,13 @@
 """Bước 3 (lặp): lưu bản dịch của một lô.
 
-    python save.py WORK_DIR FILE_BAN_DICH [FILE ...] [--next]
+    python save.py WORK_DIR FILE_BAN_DICH [FILE ...] [--next] [--max-items N]
     python save.py WORK_DIR --next <<'EOF'      (đọc bản dịch từ stdin: lưu + in lô tiếp theo trong MỘT lệnh)
     [41] ...
     EOF
     python save.py WORK_DIR --status
 
---next: sau khi lưu, in luôn lô tiếp theo (ít lệnh hơn: mỗi lô chỉ cần một lần gọi). FILE_BAN_DICH chứa các dòng `[n] bản dịch` (được phép bọc trong khối ```). `<br>` được đổi lại thành xuống dòng.
+--next: sau khi lưu, in luôn lô tiếp theo (ít lệnh hơn: mỗi lô chỉ cần một lần gọi). Sau XLSX_TRANSLATE_TURN_BATCHES
+(mặc định 8) lô trong một lượt, lệnh in TURN LIMIT và bảo agent dừng để người dùng nhắn «tiếp tục» (extract.py đặt lại ngân sách). FILE_BAN_DICH chứa các dòng `[n] bản dịch` (được phép bọc trong khối ```). `<br>` được đổi lại thành xuống dòng.
 Mục nào không có trong đề bài hoặc dịch rỗng sẽ bị từ chối và nêu rõ. --status chỉ in tiến độ.
 """
 import os as _os
@@ -16,10 +17,16 @@ _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))  # chạy đư
 
 import sys
 
-from common import Work, parse_items
+from common import TURN_BATCHES, Work, parse_items
 
 
 def main(argv):
+    argv = list(argv)
+    max_items = 60
+    if "--max-items" in argv:  # chỉ để test; mặc định 60
+        i = argv.index("--max-items")
+        max_items = int(argv[i + 1])
+        del argv[i:i + 2]
     args = [a for a in argv[1:] if a != "--next"]
     nxt = "--next" in argv[1:]
     if not args:
@@ -49,6 +56,8 @@ def main(argv):
                 w.flags.pop(k, None)
                 saved += 1
     if files:
+        if saved:
+            w.state["turn_batches"] += 1
         w.save()
         print("Đã lưu %d mục, từ chối %d." % (saved, rejected))
     pend = w.pending()
@@ -58,7 +67,14 @@ def main(argv):
     if nxt:
         import next_batch
         print()
-        print(next_batch.build(w))
+        if pend and w.state["turn_batches"] >= TURN_BATCHES:
+            print("TURN LIMIT: đã dịch %d lô trong lượt này; bản dịch đã được lưu an toàn (%d/%d mục)." % (
+                w.state["turn_batches"], len(w.items) - len(pend), len(w.items)))
+            print("DỪNG NGAY BÂY GIỜ. Không chạy thêm lệnh nào. Trả lời người dùng đúng một câu ngắn: "
+                  "đã dịch %d/%d mục, hãy nhắn «tiếp tục» để dịch phần còn lại. (Đây là cách chạy bình thường, không phải lỗi.)" % (
+                      len(w.items) - len(pend), len(w.items)))
+        else:
+            print(next_batch.build(w, max_items))
 
 
 if __name__ == "__main__":

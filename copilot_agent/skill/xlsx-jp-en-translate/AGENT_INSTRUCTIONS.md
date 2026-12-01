@@ -10,7 +10,9 @@ question and without waiting for confirmation:
 3. YOU are the translator: there is no translation API or tool to find (do not search for one). The scripts only extract,
    store, apply and verify. Translate in the batches next_batch.py / save.py --next give you and hand each batch back with
    `python save.py W --next <<'EOF' ... EOF` as lines "[n] translation". A file with 1,000+ strings is normal (15-30
-   batches): never stop, apologise or refuse because of the size; keep going until ALL DONE.
+   batches): do not refuse because of the size. The tools split the work into rounds: when save.py prints TURN LIMIT, stop and
+   tell the user to reply "continue" (saved translations are kept; on "continue" re-run extract.py with the same file and W
+   and resume). Never delete the work directory. Keep going until ALL DONE.
 4. After apply.py always run verify.py and fix everything it reports; repeat until RESULT: CLEAN or it stops retrying.
 5. Finish with the translated file as a download and a short report (counts, unresolved items, terminology choices).
 

@@ -14,10 +14,13 @@ the final report, and keep going. The user may leave and come back; they only wa
   scripts or the web for one (no grep for "translate", "OpenAI", "api"). The scripts only extract the strings, store your
   translations, write them into the file and check the result. **You write every translation yourself, in the
   conversation**, batch after batch.
-- A workbook with 1,000 or more strings is normal: it is simply 15 to 30 batches of up to 60 short lines. Each batch is
-  one small tool call. Never stop, apologise or say it cannot be done because of the number of strings; just keep going
-  batch after batch until `next_batch.py`/`save.py --next` prints `ALL DONE`.
-- Do not reply to the user with text until the whole job (including verify) is finished, except the final report.
+- A workbook with 1,000 or more strings is normal: it is 15 to 30 batches of up to 60 short lines, each one small tool call.
+  Do not apologise or refuse because of the number of strings.
+- Work happens in **rounds**. The tools limit each round to a few batches to stay within platform limits: when `save.py --next`
+  prints `TURN LIMIT`, the translations are already saved. Stop, and reply with the one short sentence it asks for (done X/Y,
+  reply "continue"). That is normal operation, not a failure. When the user replies "continue" (or "tiếp tục"), resume as
+  described under Workflow. Never delete the work directory `W`: it holds the saved translations.
+- Do not reply to the user with text until the round ends (TURN LIMIT) or the whole job (including verify) is finished.
 
 Never open and re-save the workbook with openpyxl, pandas or any library: that destroys shapes, text boxes and
 charts. Only the scripts in `scripts/` may write the output file (they edit the XML inside the xlsx directly).
@@ -40,20 +43,21 @@ repeat, ONE command per batch (translate the batch you just read, then run):
     [42] translation of item 42
     EOF
     # it saves your lines, prints the progress and prints the NEXT batch to translate
-until the output says "ALL DONE"
+until the output says "ALL DONE" (or "TURN LIMIT": then stop as described above)
 python S/apply.py     INPUT.xlsx W OUTPUT.xlsx
 python S/verify.py    INPUT.xlsx W OUTPUT.xlsx
 ```
 
 If `save.py` rejects items (unknown number or empty translation), include them again in the next `save.py` command.
 
-- Do all batches in a row. Do not stop between batches to report progress or ask for confirmation.
+- Do the batches of a round in a row. Do not stop between batches to report progress or ask for confirmation.
 - If `verify.py` prints `RESULT: RETRY`, it already put the failing items back in the queue with the reason: run
   `python S/next_batch.py W` again (the lines starting with `# Lần trước mục [n] bị lỗi` explain what was wrong), re-translate those
   items, `save.py`, `apply.py`, `verify.py`. Repeat until `RESULT: CLEAN`. The third `verify.py` run stops retrying and
   prints `RESULT: UNRESOLVED` if something is still wrong: then finish anyway and list the unresolved items in the report.
-- If the session is cut off (long file), the next message from the user can simply be "continue": run `extract.py` again
-  with the same `W` (translations already saved are kept) and carry on from `next_batch.py`.
+- **Resume** (user says "continue"/"tiếp tục", or the session was cut): do NOT clear `W`. Run
+  `python S/extract.py INPUT.xlsx W` again with the same file (saved translations are kept and the round budget is reset), then
+  `python S/next_batch.py W` and carry on. If `W` or the input file no longer exists, say so briefly and start again from Setup.
 
 ## How to translate a batch
 

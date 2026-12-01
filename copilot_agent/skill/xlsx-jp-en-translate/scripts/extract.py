@@ -45,6 +45,8 @@ def main(argv):
             if os.path.isfile(p):
                 os.remove(p)
     w = Work(work_dir)
+    w.state["turn_batches"] = 0  # lượt làm việc mới (kể cả khi người dùng nhắn "tiếp tục"): ngân sách lô được đặt lại
+    w.save()
     print("Tìm thấy %d đoạn chữ (%d chuỗi khác nhau); %d chuỗi chỉ gồm từ trong từ điển nên giữ nguyên." % (
         len(units), len(unique), len(unique) - len(todo)))
     print("Cần dịch: %d chuỗi · đã có bản dịch: %d · còn lại: %d" % (len(items), len(w.tr), len(w.pending())))
