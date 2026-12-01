@@ -1,0 +1,7 @@
+# Bảng thuật ngữ JP = EN: dùng để dịch THỐNG NHẤT. Mỗi dòng 'tiếng Nhật = tiếng Anh', # là ghi chú.
+# Chỉ các dòng có từ xuất hiện trong lô đang dịch mới được đưa cho model.
+#
+# 申請 = Application
+# 手続き = Procedure
+# 勤怠 = Attendance
+# 給与 = Payroll
